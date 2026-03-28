@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>뉴턴의 운동 법칙 시뮬레이터</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Noto+Sans+KR:wght@300;400;600;700&display=swap');
+
+  :root {
+    --bg: #f0f4fa;
+    --panel: #e4ecf7;
+    --panel2: #ffffff;
+    --border: #c0d0e8;
+    --accent1: #0099cc;
+    --accent2: #e85d20;
+    --accent3: #3aaa20;
+    --text: #1a2a3a;
+    --text-dim: #6a8aaa;
+    --glow: 0 0 20px rgba(0,153,204,0.2);
+    --law1: #0099cc;
+    --law2: #e85d20;
+    --law3: #3aaa20;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid BG */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,120,200,0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,120,200,0.07) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    position: relative;
+    z-index: 10;
+    padding: 24px 40px 0;
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+  }
+
+  .logo-mark {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent1);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    opacity: 0.7;
+    padding-bottom: 4px;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, #fff 30%, var(--accent1));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .tabs {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    gap: 4px;
+    padding: 24px 40px 0;
+  }
+
+  .tab {
+    padding: 10px 28px;
+    border-radius: 8px 8px 0 0;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-dim);
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .tab:hover { color: var(--text); }
+
+  .tab.active {
+    color: #fff;
+    background: var(--panel2);
+  }
+
+  .tab.t1.active { border-top: 2px solid var(--law1); color: var(--law1); }
+  .tab.t2.active { border-top: 2px solid var(--law2); color: var(--law2); }
+  .tab.t3.active { border-top: 2px solid var(--law3); color: var(--law3); }
+
+  .law-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    opacity: 0.6;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  .main-content {
+    position: relative;
+    z-index: 10;
+    padding: 0 40px 40px;
+  }
+
+  .law-panel {
+    display: none;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 0 12px 12px 12px;
+    padding: 32px;
+    gap: 32px;
+  }
+
+  .law-panel.active { display: grid; }
+  .law-panel.l1 { grid-template-columns: 320px 1fr; }
+  .law-panel.l2 { grid-template-columns: 320px 1fr; }
+  .law-panel.l3 { grid-template-columns: 320px 1fr; }
+
+  /* Controls */
+  .controls-col {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .law-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .law-desc {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+
+  .formula-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-family: 'Space Mono', monospace;
+    font-size: 15px;
+    text-align: center;
+    letter-spacing: 1px;
+  }
+
+  .formula-box.f1 { color: var(--law1); border-color: var(--law1); box-shadow: 0 0 12px rgba(0,153,204,0.15); }
+  .formula-box.f2 { color: var(--law2); border-color: var(--law2); box-shadow: 0 0 12px rgba(232,93,32,0.15); }
+  .formula-box.f3 { color: var(--law3); border-color: var(--law3); box-shadow: 0 0 12px rgba(58,170,32,0.15); }
+
+  .slider-group {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .slider-item label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    margin-bottom: 6px;
+  }
+
+  .slider-item label span {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+  }
+
+  .val1 { color: var(--law1); }
+  .val2 { color: var(--law2); }
+  .val3 { color: var(--law3); }
+
+  input[type=range] {
+    width: 100%;
+    height: 4px;
+    -webkit-appearance: none;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+  }
+
+  .s1 input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--law1);
+    box-shadow: 0 0 8px var(--law1);
+    cursor: pointer;
+  }
+
+  .s2 input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--law2);
+    box-shadow: 0 0 8px var(--law2);
+    cursor: pointer;
+  }
+
+  .s3 input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--law3);
+    box-shadow: 0 0 8px var(--law3);
+    cursor: pointer;
+  }
+
+  .btn-row { display: flex; gap: 8px; }
+
+  .btn {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-start1 { background: var(--law1); color: #000; }
+  .btn-start2 { background: var(--law2); color: #000; }
+  .btn-start3 { background: var(--law3); color: #000; }
+  .btn-reset { background: var(--panel); color: var(--text); border: 1px solid var(--border); }
+  .btn:hover { opacity: 0.85; transform: translateY(-1px); }
+
+  /* Sim area */
+  .sim-col {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  canvas.sim-canvas {
+    width: 100%;
+    border-radius: 10px;
+    background: #f8fbff;
+    border: 1px solid var(--border);
+    display: block;
+  }
+
+  .graph-wrap {
+    background: #f8fbff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    flex: 1;
+  }
+
+  .graph-title {
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+
+  .readout-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .readout {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+    flex: 1;
+    min-width: 80px;
+  }
+
+  .readout-label {
+    font-size: 10px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .readout-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .rv1 { color: var(--law1); }
+  .rv2 { color: var(--law2); }
+  .rv3 { color: var(--law3); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">PHYSICS SIM v1.0</div>
+  <h1>뉴턴의 운동 법칙</h1>
+</header>
+
+<div class="tabs">
+  <div class="tab t1 active" onclick="switchTab(1)">
+    <span class="law-badge">NEWTON'S 1st LAW</span>
+    관성의 법칙
+  </div>
+  <div class="tab t2" onclick="switchTab(2)">
+    <span class="law-badge">NEWTON'S 2nd LAW</span>
+    가속도의 법칙
+  </div>
+  <div class="tab t3" onclick="switchTab(3)">
+    <span class="law-badge">NEWTON'S 3rd LAW</span>
+    작용·반작용의 법칙
+  </div>
+</div>
+
+<div class="main-content">
+
+  <!-- ===== LAW 1 ===== -->
+  <div class="law-panel l1 active" id="panel1">
+    <div class="controls-col">
+      <div>
+        <div class="law-title" style="color:var(--law1)">관성의 법칙</div>
+        <div class="law-desc">외력이 없으면 정지한 물체는 계속 정지하고, 운동하는 물체는 등속 직선 운동을 유지한다.</div>
+      </div>
+      <div class="formula-box f1">
+        v(t) = v₀ − μ·g·t<br>
+        <span style="font-size:11px; opacity:0.7">마찰력 f = μ·m·g</span>
+      </div>
+      <div class="slider-group s1">
+        <div class="slider-item">
+          <label>질량 (m) <span class="val1" id="l1_m_val">10 kg</span></label>
+          <input type="range" id="l1_m" min="1" max="50" value="10" oninput="l1Update()">
+        </div>
+        <div class="slider-item">
+          <label>초기 속도 (v₀) <span class="val1" id="l1_v_val">15 m/s</span></label>
+          <input type="range" id="l1_v" min="1" max="40" value="15" oninput="l1Update()">
+        </div>
+        <div class="slider-item">
+          <label>마찰계수 (μ) <span class="val1" id="l1_u_val">0.20</span></label>
+          <input type="range" id="l1_u" min="0" max="100" value="20" oninput="l1Update()">
+        </div>
+      </div>
+      <div class="readout-row">
+        <div class="readout"><div class="readout-label">마찰력</div><div class="readout-val rv1" id="l1_f">—</div></div>
+        <div class="readout"><div class="readout-label">정지 시간</div><div class="readout-val rv1" id="l1_t">—</div></div>
+        <div class="readout"><div class="readout-label">이동 거리</div><div class="readout-val rv1" id="l1_d">—</div></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-start1" onclick="l1Start()">▶ 시작</button>
+        <button class="btn btn-reset" onclick="l1Reset()">↺ 초기화</button>
+      </div>
+    </div>
+    <div class="sim-col">
+      <canvas id="c1" class="sim-canvas" width="700" height="200"></canvas>
+      <div class="graph-wrap">
+        <div class="graph-title">속도(m/s) vs 시간(s)</div>
+        <canvas id="g1" height="120"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== LAW 2 ===== -->
+  <div class="law-panel l2" id="panel2">
+    <div class="controls-col">
+      <div>
+        <div class="law-title" style="color:var(--law2)">가속도의 법칙</div>
+        <div class="law-desc">물체에 작용하는 합력은 질량과 가속도의 곱과 같다. 힘이 클수록, 질량이 작을수록 가속도가 커진다.</div>
+      </div>
+      <div class="formula-box f2">
+        F = m · a &nbsp;→&nbsp; a = F / m<br>
+        <span style="font-size:11px; opacity:0.7">x(t) = ½·a·t²</span>
+      </div>
+      <div class="slider-group s2">
+        <div class="slider-item">
+          <label>질량 (m) <span class="val2" id="l2_m_val">10 kg</span></label>
+          <input type="range" id="l2_m" min="1" max="50" value="10" oninput="l2Update()">
+        </div>
+        <div class="slider-item">
+          <label>힘 (F) <span class="val2" id="l2_f_val">50 N</span></label>
+          <input type="range" id="l2_f" min="1" max="200" value="50" oninput="l2Update()">
+        </div>
+      </div>
+      <div class="readout-row">
+        <div class="readout"><div class="readout-label">가속도 a</div><div class="readout-val rv2" id="l2_a_out">—</div></div>
+        <div class="readout"><div class="readout-label">현재 속도</div><div class="readout-val rv2" id="l2_v_out">—</div></div>
+        <div class="readout"><div class="readout-label">이동 거리</div><div class="readout-val rv2" id="l2_d_out">—</div></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-start2" onclick="l2Start()">▶ 시작</button>
+        <button class="btn btn-reset" onclick="l2Reset()">↺ 초기화</button>
+      </div>
+    </div>
+    <div class="sim-col">
+      <canvas id="c2" class="sim-canvas" width="700" height="200"></canvas>
+      <div class="graph-wrap">
+        <div class="graph-title">속도(m/s) vs 시간(s) — 실시간 가속 추이</div>
+        <canvas id="g2" height="120"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== LAW 3 ===== -->
+  <div class="law-panel l3" id="panel3">
+    <div class="controls-col">
+      <div>
+        <div class="law-title" style="color:var(--law3)">작용·반작용의 법칙</div>
+        <div class="law-desc">물체 A가 B에 힘을 가하면, B도 A에 크기가 같고 방향이 반대인 힘을 가한다.</div>
+      </div>
+      <div class="formula-box f3">
+        F_AB = −F_BA<br>
+        <span style="font-size:11px; opacity:0.7">a₁ = F/m₁ &nbsp; a₂ = F/m₂</span>
+      </div>
+      <div class="slider-group s3">
+        <div class="slider-item">
+          <label>물체 A 질량 (m₁) <span class="val3" id="l3_m1_val">5 kg</span></label>
+          <input type="range" id="l3_m1" min="1" max="40" value="5" oninput="l3Update()">
+        </div>
+        <div class="slider-item">
+          <label>물체 B 질량 (m₂) <span class="val3" id="l3_m2_val">20 kg</span></label>
+          <input type="range" id="l3_m2" min="1" max="40" value="20" oninput="l3Update()">
+        </div>
+        <div class="slider-item">
+          <label>작용 힘 (F) <span class="val3" id="l3_f_val">60 N</span></label>
+          <input type="range" id="l3_f" min="5" max="200" value="60" oninput="l3Update()">
+        </div>
+      </div>
+      <div class="readout-row">
+        <div class="readout"><div class="readout-label">A 가속도</div><div class="readout-val rv3" id="l3_a1">—</div></div>
+        <div class="readout"><div class="readout-label">B 가속도</div><div class="readout-val rv3" id="l3_a2">—</div></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-start3" onclick="l3Start()">▶ 시작</button>
+        <button class="btn btn-reset" onclick="l3Reset()">↺ 초기화</button>
+      </div>
+    </div>
+    <div class="sim-col">
+      <canvas id="c3" class="sim-canvas" width="700" height="200"></canvas>
+      <div class="graph-wrap">
+        <div class="graph-title">속도(m/s) vs 시간(s) — 두 물체 비교</div>
+        <canvas id="g3" height="120"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─────────────────────────────────────────
+// Utilities
+// ─────────────────────────────────────────
+const g = 9.8;
+let raf1, raf2, raf3;
+
+function switchTab(n) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', i===n-1));
+  document.querySelectorAll('.law-panel').forEach((p,i) => p.classList.toggle('active', i===n-1));
+}
+
+// Draw rounded rect
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y);
+  ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r);
+  ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h);
+  ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r);
+  ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
+}
+
+function arrow(ctx, x1, y1, x2, y2, color, label) {
+  const dx = x2-x1, dy = y2-y1;
+  const len = Math.sqrt(dx*dx+dy*dy);
+  if (len < 2) return;
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  const angle = Math.atan2(dy, dx);
+  ctx.save();
+  ctx.translate(x2, y2);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-10, -5);
+  ctx.lineTo(-10, 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  if (label) {
+    ctx.font = "bold 12px 'Space Mono'";
+    ctx.fillStyle = color;
+    ctx.fillText(label, (x1+x2)/2 + 4, (y1+y2)/2 - 6);
+  }
+}
+
+// ─────────────────────────────────────────
+// LAW 1 — Inertia
+// ─────────────────────────────────────────
+const c1 = document.getElementById('c1');
+const ctx1 = c1.getContext('2d');
+let l1State = { running: false, t: 0, x: 60, v: 15, m: 10, mu: 0.2, v0: 15 };
+let chart1;
+
+function l1Update() {
+  const m = +document.getElementById('l1_m').value;
+  const v0 = +document.getElementById('l1_v').value;
+  const mu = document.getElementById('l1_u').value / 100;
+  document.getElementById('l1_m_val').textContent = m + ' kg';
+  document.getElementById('l1_v_val').textContent = v0 + ' m/s';
+  document.getElementById('l1_u_val').textContent = mu.toFixed(2);
+  const f = (mu * m * g).toFixed(1);
+  const tStop = (v0 / (mu * g)).toFixed(2);
+  const d = (v0 * v0 / (2 * mu * g)).toFixed(1);
+  document.getElementById('l1_f').textContent = f + ' N';
+  document.getElementById('l1_t').textContent = tStop + ' s';
+  document.getElementById('l1_d').textContent = d + ' m';
+  l1DrawStatic(m, v0, mu);
+  l1BuildGraph(v0, mu);
+}
+
+function l1DrawStatic(m, v0, mu) {
+  const W = c1.width, H = c1.height;
+  ctx1.clearRect(0, 0, W, H);
+  // floor
+  ctx1.fillStyle = '#dce8f5';
+  ctx1.fillRect(0, H-40, W, 40);
+  ctx1.strokeStyle = '#b0c8e0';
+  ctx1.lineWidth = 1;
+  ctx1.beginPath();
+  ctx1.moveTo(0, H-40); ctx1.lineTo(W, H-40);
+  ctx1.stroke();
+  // object
+  const size = Math.max(30, Math.min(60, m * 2));
+  const ox = 60, oy = H - 40 - size;
+  ctx1.shadowBlur = 10; ctx1.shadowColor = 'rgba(0,153,204,0.3)';
+  ctx1.fillStyle = 'rgba(0,153,204,0.15)';
+  roundRect(ctx1, ox, oy, size, size, 6);
+  ctx1.fill();
+  ctx1.strokeStyle = '#0099cc';
+  ctx1.lineWidth = 2;
+  roundRect(ctx1, ox, oy, size, size, 6);
+  ctx1.stroke();
+  ctx1.shadowBlur = 0;
+  ctx1.fillStyle = '#0077aa';
+  ctx1.font = "bold 12px 'Space Mono'";
+  ctx1.textAlign = 'center';
+  ctx1.fillText(m+'kg', ox+size/2, oy+size/2+5);
+  // velocity arrow
+  if (v0 > 0) arrow(ctx1, ox+size, oy+size/2, ox+size+60, oy+size/2, '#0099cc', 'v₀');
+  // friction arrow (backward)
+  if (mu > 0) arrow(ctx1, ox, oy+size/2+10, ox-50, oy+size/2+10, '#dd2244', 'f');
+  // label
+  ctx1.fillStyle = '#7a9ab8';
+  ctx1.font = "11px 'Space Mono'";
+  ctx1.textAlign = 'left';
+  ctx1.fillText('μ = '+mu.toFixed(2)+' | m = '+m+'kg | v₀ = '+v0+' m/s', 10, 20);
+}
+
+function l1BuildGraph(v0, mu) {
+  const tStop = v0 / (mu * g + 0.0001);
+  const labels = [], data = [];
+  for (let t = 0; t <= tStop + 0.1; t += tStop / 40) {
+    const v = Math.max(0, v0 - mu * g * t);
+    labels.push(t.toFixed(1));
+    data.push(+v.toFixed(2));
+  }
+  if (chart1) chart1.destroy();
+  chart1 = new Chart(document.getElementById('g1'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        data, borderColor: '#0099cc', backgroundColor: 'rgba(0,153,204,0.1)',
+        borderWidth: 2, pointRadius: 0, fill: true, tension: 0.3
+      }]
+    },
+    options: {
+      responsive: true, animation: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#7a9ab8', font: { family: 'Space Mono', size: 10 } }, grid: { color: '#dce8f5' } },
+        y: { ticks: { color: '#7a9ab8', font: { family: 'Space Mono', size: 10 } }, grid: { color: '#dce8f5' }, min: 0 }
+      }
+    }
+  });
+}
+
+let l1chartData = { labels: [], vel: [] };
+
+function l1Start() {
+  if (raf1) cancelAnimationFrame(raf1);
+  l1chartData = { labels: [], vel: [] };
+  const m = +document.getElementById('l1_m').value;
+  const v0 = +document.getElementById('l1_v').value;
+  const mu = document.getElementById('l1_u').value / 100;
+  const W = c1.width;
+  const size = Math.max(30, Math.min(60, m * 2));
+  const scale = 8; // pixels per meter
+  let x = 60, t = 0;
+  const dt = 0.04;
+
+  function frame() {
+    const v = Math.max(0, v0 - mu * g * t);
+    x = 60 + (v0 * t - 0.5 * mu * g * t * t) * scale;
+    if (x + size > W - 20) x = W - 20 - size;
+    const H = c1.height;
+    ctx1.clearRect(0, 0, W, H);
+    ctx1.fillStyle = '#dce8f5';
+    ctx1.fillRect(0, H-40, W, 40);
+    ctx1.strokeStyle = '#b0c8e0';
+    ctx1.lineWidth = 1;
+    ctx1.beginPath(); ctx1.moveTo(0, H-40); ctx1.lineTo(W, H-40); ctx1.stroke();
+
+    const oy = H - 40 - size;
+    // trail
+    ctx1.fillStyle = 'rgba(0,153,204,0.06)';
+    roundRect(ctx1, 60, oy, x - 60 + size, size, 6);
+    ctx1.fill();
+
+    ctx1.shadowBlur = 10; ctx1.shadowColor = 'rgba(0,153,204,0.25)';
+    ctx1.fillStyle = 'rgba(0,153,204,0.15)';
+    roundRect(ctx1, x, oy, size, size, 6); ctx1.fill();
+    ctx1.strokeStyle = '#0099cc'; ctx1.lineWidth = 2;
+    roundRect(ctx1, x, oy, size, size, 6); ctx1.stroke();
+    ctx1.shadowBlur = 0;
+    ctx1.fillStyle = '#0077aa';
+    ctx1.font = "bold 12px 'Space Mono'"; ctx1.textAlign = 'center';
+    ctx1.fillText(m+'kg', x+size/2, oy+size/2+5);
+    if (v > 0.1) arrow(ctx1, x+size, oy+size/2, x+size+Math.min(60,v*3), oy+size/2, '#0099cc', '');
+    if (mu > 0 && v > 0) arrow(ctx1, x, oy+size/2+10, x-50, oy+size/2+10, '#dd2244', '');
+    // readouts
+    ctx1.fillStyle = '#7a9ab8'; ctx1.font = "11px 'Space Mono'"; ctx1.textAlign = 'left';
+    ctx1.fillText('t = '+t.toFixed(2)+'s | v = '+v.toFixed(2)+'m/s', 10, 20);
+
+    // update chart live
+    l1chartData.labels.push(t.toFixed(2));
+    l1chartData.vel.push(+v.toFixed(2));
+    if (chart1) {
+      chart1.data.labels = l1chartData.labels;
+      chart1.data.datasets[0].data = l1chartData.vel;
+      chart1.update('none');
+    }
+
+    t += dt;
+    if (v > 0 && x + size < W - 20) raf1 = requestAnimationFrame(frame);
+  }
+  raf1 = requestAnimationFrame(frame);
+}
+
+function l1Reset() {
+  if (raf1) cancelAnimationFrame(raf1);
+  l1Update();
+}
+
+// ─────────────────────────────────────────
+// LAW 2 — F = ma
+// ─────────────────────────────────────────
+const c2 = document.getElementById('c2');
+const ctx2 = c2.getContext('2d');
+let chart2;
+
+function l2Update() {
+  const m = +document.getElementById('l2_m').value;
+  const F = +document.getElementById('l2_f').value;
+  document.getElementById('l2_m_val').textContent = m + ' kg';
+  document.getElementById('l2_f_val').textContent = F + ' N';
+  const a = (F / m).toFixed(2);
+  document.getElementById('l2_a_out').textContent = a + ' m/s²';
+  document.getElementById('l2_v_out').textContent = '0 m/s';
+  document.getElementById('l2_d_out').textContent = '0 m';
+  l2DrawStatic(m, F);
+  l2BuildGraph(F);
+}
+
+function l2DrawStatic(m, F) {
+  const W = c2.width, H = c2.height;
+  ctx2.clearRect(0, 0, W, H);
+  ctx2.fillStyle = '#dce8f5';
+  ctx2.fillRect(0, H-40, W, 40);
+  ctx2.strokeStyle = '#b0c8e0'; ctx2.lineWidth = 1;
+  ctx2.beginPath(); ctx2.moveTo(0, H-40); ctx2.lineTo(W, H-40); ctx2.stroke();
+
+  const size = Math.max(30, Math.min(70, m * 2.5));
+  const ox = 80, oy = H - 40 - size;
+  ctx2.shadowBlur = 10; ctx2.shadowColor = 'rgba(232,93,32,0.3)';
+  ctx2.fillStyle = 'rgba(232,93,32,0.15)';
+  roundRect(ctx2, ox, oy, size, size, 6); ctx2.fill();
+  ctx2.strokeStyle = '#e85d20'; ctx2.lineWidth = 2;
+  roundRect(ctx2, ox, oy, size, size, 6); ctx2.stroke();
+  ctx2.shadowBlur = 0;
+  ctx2.fillStyle = '#c04010';
+  ctx2.font = "bold 12px 'Space Mono'"; ctx2.textAlign = 'center';
+  ctx2.fillText(m+'kg', ox+size/2, oy+size/2+5);
+  // Force arrow
+  const arrowLen = Math.min(200, F * 1.2);
+  arrow(ctx2, ox+size, oy+size/2, ox+size+arrowLen, oy+size/2, '#e85d20', 'F='+F+'N');
+  ctx2.fillStyle = '#7a9ab8'; ctx2.font = "11px 'Space Mono'"; ctx2.textAlign = 'left';
+  ctx2.fillText('a = F/m = '+F+'/'+m+' = '+(F/m).toFixed(2)+' m/s²', 10, 20);
+}
+
+function l2BuildGraph(F) {
+  const m = +document.getElementById('l2_m').value;
+  const a = F / m;
+  const labels = [], vels = [];
+  for (let t = 0; t <= 10; t += 0.25) {
+    labels.push(t.toFixed(1));
+    vels.push(+(a * t).toFixed(3));
+  }
+  if (chart2) chart2.destroy();
+  chart2 = new Chart(document.getElementById('g2'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        data: vels, borderColor: '#e85d20', backgroundColor: 'rgba(232,93,32,0.1)',
+        borderWidth: 2, pointRadius: 0, fill: true, tension: 0.1,
+        label: 'v = a·t'
+      }]
+    },
+    options: {
+      responsive: true, animation: false,
+      plugins: { legend: { labels: { color: '#e85d20', font: { family: 'Space Mono', size: 10 } } } },
+      scales: {
+        x: { title: { display: true, text: '시간 (s)', color: '#7a9ab8', font: { family: 'Space Mono', size: 10 } }, ticks: { color: '#7a9ab8', font: { size: 10 } }, grid: { color: '#dce8f5' } },
+        y: { title: { display: true, text: 'v (m/s)', color: '#7a9ab8', font: { family: 'Space Mono', size: 10 } }, ticks: { color: '#7a9ab8', font: { size: 10 } }, grid: { color: '#dce8f5' } }
+      }
+    }
+  });
+}
+
+function l2Start() {
+  if (raf2) cancelAnimationFrame(raf2);
+  const m = +document.getElementById('l2_m').value;
+  const F = +document.getElementById('l2_f').value;
+  const a = F / m;
+  const W = c2.width, H = c2.height;
+  const size = Math.max(30, Math.min(70, m * 2.5));
+  const oy = H - 40 - size;
+  // camera: object stays at screenX=140, world scrolls left
+  const objScreenX = 140;
+  const pxPerMeter = 28; // initial pixels per meter (will zoom out slowly)
+  let t = 0;
+  const dt = 0.04;
+  const l2chart = chart2;
+  const liveLabels = [], liveVels = [];
+  // distance markers already passed
+  let lastMarkerWorld = 0;
+
+  function frame() {
+    const v = a * t;
+    const worldX = 0.5 * a * t * t;   // true world position in meters
+    // dynamic scale: zoom out as object speeds up so we keep seeing context
+    const dynScale = pxPerMeter / (1 + worldX * 0.012);
+    const camOffset = worldX * dynScale - objScreenX; // world→screen: screenX = worldX*dynScale - camOffset
+
+    ctx2.clearRect(0, 0, W, H);
+
+    // floor
+    ctx2.fillStyle = '#dce8f5';
+    ctx2.fillRect(0, H-40, W, 40);
+    ctx2.strokeStyle = '#b0c8e0'; ctx2.lineWidth = 1;
+    ctx2.beginPath(); ctx2.moveTo(0, H-40); ctx2.lineTo(W, H-40); ctx2.stroke();
+
+    // ruler ticks on floor
+    const meterSpacePx = dynScale;
+    const firstMeter = Math.floor(camOffset / meterSpacePx);
+    const lastMeter  = Math.ceil((camOffset + W) / meterSpacePx);
+    ctx2.font = "9px 'Space Mono'"; ctx2.fillStyle = '#90aac0'; ctx2.textAlign = 'center';
+    for (let mi = firstMeter; mi <= lastMeter; mi++) {
+      const sx = mi * meterSpacePx - camOffset;
+      const isBig = mi % 5 === 0;
+      ctx2.strokeStyle = isBig ? '#90aac0' : '#b8d0e0';
+      ctx2.lineWidth = isBig ? 1.5 : 0.8;
+      ctx2.beginPath(); ctx2.moveTo(sx, H-40); ctx2.lineTo(sx, H-40 + (isBig ? 14 : 8)); ctx2.stroke();
+      if (isBig) ctx2.fillText(mi+'m', sx, H-8);
+    }
+
+    // trail gradient (from start to object)
+    const startScreenX = 0 * dynScale - camOffset;
+    const trailWidth = objScreenX - startScreenX;
+    if (trailWidth > 0) {
+      const grad = ctx2.createLinearGradient(Math.max(0,startScreenX), 0, objScreenX, 0);
+      grad.addColorStop(0, 'rgba(232,93,32,0.0)');
+      grad.addColorStop(1, 'rgba(232,93,32,0.10)');
+      ctx2.fillStyle = grad;
+      roundRect(ctx2, Math.max(0,startScreenX), oy, Math.min(W, objScreenX)-Math.max(0,startScreenX)+size, size, 6);
+      ctx2.fill();
+    }
+
+    // force arrow (always visible to the right)
+    const arrowLen = Math.min(160, 20 + F * 0.7);
+    arrow(ctx2, objScreenX+size, oy+size/2, objScreenX+size+arrowLen, oy+size/2, '#e85d20', 'F='+F+'N');
+
+    // object
+    ctx2.shadowBlur = 10; ctx2.shadowColor = 'rgba(232,93,32,0.25)';
+    ctx2.fillStyle = 'rgba(232,93,32,0.18)';
+    roundRect(ctx2, objScreenX, oy, size, size, 6); ctx2.fill();
+    ctx2.strokeStyle = '#e85d20'; ctx2.lineWidth = 2;
+    roundRect(ctx2, objScreenX, oy, size, size, 6); ctx2.stroke();
+    ctx2.shadowBlur = 0;
+    ctx2.fillStyle = '#c04010';
+    ctx2.font = "bold 12px 'Space Mono'"; ctx2.textAlign = 'center';
+    ctx2.fillText(m+'kg', objScreenX+size/2, oy+size/2+5);
+
+    // speed ticker (top-right)
+    ctx2.fillStyle = 'rgba(232,93,32,0.12)';
+    roundRect(ctx2, W-160, 8, 152, 46, 6); ctx2.fill();
+    ctx2.strokeStyle = '#e85d20'; ctx2.lineWidth = 1;
+    roundRect(ctx2, W-160, 8, 152, 46, 6); ctx2.stroke();
+    ctx2.fillStyle = '#7a9ab8'; ctx2.font = "9px 'Space Mono'"; ctx2.textAlign = 'left';
+    ctx2.fillText('속도', W-150, 22);
+    ctx2.fillText('이동거리', W-150, 44);
+    ctx2.fillStyle = '#e85d20'; ctx2.font = "bold 13px 'Space Mono'"; ctx2.textAlign = 'right';
+    ctx2.fillText(v.toFixed(2)+' m/s', W-14, 22);
+    ctx2.fillStyle = '#c04010'; ctx2.font = "bold 13px 'Space Mono'";
+    ctx2.fillText(worldX.toFixed(1)+' m', W-14, 44);
+
+    ctx2.fillStyle = '#7a9ab8'; ctx2.font = "11px 'Space Mono'"; ctx2.textAlign = 'left';
+    ctx2.fillText('t = '+t.toFixed(2)+'s   a = '+(F/m).toFixed(2)+'m/s²', 10, 22);
+
+    document.getElementById('l2_v_out').textContent = v.toFixed(2) + ' m/s';
+    document.getElementById('l2_d_out').textContent = worldX.toFixed(1) + ' m';
+
+    liveLabels.push(t.toFixed(1));
+    liveVels.push(+v.toFixed(2));
+    if (l2chart && liveLabels.length % 2 === 0) {
+      l2chart.data.labels = liveLabels;
+      l2chart.data.datasets[0].data = liveVels;
+      l2chart.update('none');
+    }
+
+    t += dt;
+    if (t < 30) raf2 = requestAnimationFrame(frame);
+  }
+  raf2 = requestAnimationFrame(frame);
+}
+
+function l2Reset() {
+  if (raf2) cancelAnimationFrame(raf2);
+  l2Update();
+}
+
+// ─────────────────────────────────────────
+// LAW 3 — Action / Reaction
+// ─────────────────────────────────────────
+const c3 = document.getElementById('c3');
+const ctx3 = c3.getContext('2d');
+let chart3;
+
+function l3Update() {
+  const m1 = +document.getElementById('l3_m1').value;
+  const m2 = +document.getElementById('l3_m2').value;
+  const F = +document.getElementById('l3_f').value;
+  document.getElementById('l3_m1_val').textContent = m1 + ' kg';
+  document.getElementById('l3_m2_val').textContent = m2 + ' kg';
+  document.getElementById('l3_f_val').textContent = F + ' N';
+  const a1 = (F / m1).toFixed(2), a2 = (F / m2).toFixed(2);
+  document.getElementById('l3_a1').textContent = a1 + ' m/s²';
+  document.getElementById('l3_a2').textContent = a2 + ' m/s²';
+  l3DrawStatic(m1, m2, F);
+  l3BuildGraph(m1, m2, F);
+}
+
+function l3DrawStatic(m1, m2, F) {
+  const W = c3.width, H = c3.height;
+  ctx3.clearRect(0, 0, W, H);
+  ctx3.fillStyle = '#dce8f5';
+  ctx3.fillRect(0, H-40, W, 40);
+  ctx3.strokeStyle = '#b0c8e0'; ctx3.lineWidth = 1;
+  ctx3.beginPath(); ctx3.moveTo(0, H-40); ctx3.lineTo(W, H-40); ctx3.stroke();
+
+  const s1 = Math.max(28, Math.min(60, m1*2.5));
+  const s2 = Math.max(28, Math.min(60, m2*2.5));
+  const cx = W / 2;
+  const oy1 = H - 40 - s1, oy2 = H - 40 - s2;
+  const ox1 = cx - 20 - s1, ox2 = cx + 20;
+
+  // A
+  ctx3.shadowBlur = 8; ctx3.shadowColor = 'rgba(58,170,32,0.3)';
+  ctx3.fillStyle = 'rgba(58,170,32,0.15)';
+  roundRect(ctx3, ox1, oy1, s1, s1, 6); ctx3.fill();
+  ctx3.strokeStyle = '#3aaa20'; ctx3.lineWidth = 2;
+  roundRect(ctx3, ox1, oy1, s1, s1, 6); ctx3.stroke();
+  ctx3.shadowBlur = 0;
+  ctx3.fillStyle = '#228800';
+  ctx3.font = "bold 11px 'Space Mono'"; ctx3.textAlign = 'center';
+  ctx3.fillText('A', ox1+s1/2, oy1+s1/2+5);
+  ctx3.font = "10px 'Space Mono'";
+  ctx3.fillText(m1+'kg', ox1+s1/2, oy1+s1/2+18);
+
+  // B
+  ctx3.shadowBlur = 8; ctx3.shadowColor = 'rgba(58,170,32,0.3)';
+  ctx3.fillStyle = 'rgba(58,170,32,0.15)';
+  roundRect(ctx3, ox2, oy2, s2, s2, 6); ctx3.fill();
+  ctx3.strokeStyle = '#3aaa20'; ctx3.lineWidth = 2;
+  roundRect(ctx3, ox2, oy2, s2, s2, 6); ctx3.stroke();
+  ctx3.shadowBlur = 0;
+  ctx3.fillStyle = '#228800';
+  ctx3.font = "bold 11px 'Space Mono'"; ctx3.textAlign = 'center';
+  ctx3.fillText('B', ox2+s2/2, oy2+s2/2+5);
+  ctx3.font = "10px 'Space Mono'";
+  ctx3.fillText(m2+'kg', ox2+s2/2, oy2+s2/2+18);
+
+  // Contact point label
+  ctx3.fillStyle = '#9ab8cc'; ctx3.font = "11px 'Space Mono'"; ctx3.textAlign = 'center';
+  ctx3.fillText('접촉', cx, H-44);
+
+  const fScale = Math.min(120, F * 1.2);
+  arrow(ctx3, ox2+s2, oy2+s2/2, ox2+s2+fScale, oy2+s2/2, '#e85d20', 'F');
+  arrow(ctx3, ox1, oy1+s1/2, ox1-fScale, oy1+s1/2, '#0099cc', '-F');
+
+  ctx3.fillStyle = '#7a9ab8'; ctx3.font = "11px 'Space Mono'"; ctx3.textAlign = 'left';
+  ctx3.fillText('F_AB = '+F+'N (→)   F_BA = '+F+'N (←)', 10, 20);
+}
+
+function l3BuildGraph(m1, m2, F) {
+  const labels = [], v1data = [], v2data = [];
+  for (let t = 0; t <= 3; t += 0.1) {
+    labels.push(t.toFixed(1));
+    v1data.push(+(F/m1 * t).toFixed(3));
+    v2data.push(+(F/m2 * t).toFixed(3));
+  }
+  if (chart3) chart3.destroy();
+  chart3 = new Chart(document.getElementById('g3'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'A (m₁='+m1+'kg)', data: v1data, borderColor: '#0099cc', backgroundColor: 'rgba(0,153,204,0.07)', borderWidth: 2, pointRadius: 0, tension: 0.3 },
+        { label: 'B (m₂='+m2+'kg)', data: v2data, borderColor: '#e85d20', backgroundColor: 'rgba(232,93,32,0.07)', borderWidth: 2, pointRadius: 0, tension: 0.3 }
+      ]
+    },
+    options: {
+      responsive: true, animation: false,
+      plugins: {
+        legend: {
+          labels: { color: '#3aaa20', font: { family: 'Space Mono', size: 10 } }
+        }
+      },
+      scales: {
+        x: { ticks: { color: '#7a9ab8', font: { size: 10 } }, grid: { color: '#dce8f5' } },
+        y: { ticks: { color: '#7a9ab8', font: { size: 10 } }, grid: { color: '#dce8f5' } }
+      }
+    }
+  });
+}
+
+function l3Start() {
+  if (raf3) cancelAnimationFrame(raf3);
+  const m1 = +document.getElementById('l3_m1').value;
+  const m2 = +document.getElementById('l3_m2').value;
+  const F = +document.getElementById('l3_f').value;
+  const a1 = F / m1, a2 = F / m2;
+  const W = c3.width, H = c3.height;
+  const s1 = Math.max(28, Math.min(60, m1*2.5));
+  const s2 = Math.max(28, Math.min(60, m2*2.5));
+  const cx = W / 2;
+  // approach velocity (proportional to F, inversely to mass)
+  const v_approach = Math.min(180, 40 + F * 0.5);
+  const dt = 0.016;
+
+  // Phase: 'approach' → 'impact' → 'separate'
+  let phase = 'approach';
+  let impactTimer = 0;
+  const IMPACT_DURATION = 18; // frames
+
+  // Approach: A starts far left moving right, B starts far right moving left
+  let ax = 60 - s1;        // A left edge (screen px)
+  let bx = W - 60;         // B left edge (screen px)
+  const contactX = cx - s1/2; // where A's right edge meets B's left edge
+
+  // Separation: positions relative to contact point, in meters
+  let sepT = 0;
+  const liveL = [], liveV1 = [], liveV2 = [];
+
+  function drawFloor() {
+    ctx3.fillStyle = '#dce8f5'; ctx3.fillRect(0, H-40, W, 40);
+    ctx3.strokeStyle = '#b0c8e0'; ctx3.lineWidth = 1;
+    ctx3.beginPath(); ctx3.moveTo(0, H-40); ctx3.lineTo(W, H-40); ctx3.stroke();
+  }
+
+  function drawObj(x, y, s, label, kg, colorStroke, colorFill, colorText) {
+    ctx3.shadowBlur = 8; ctx3.shadowColor = colorStroke+'44';
+    ctx3.fillStyle = colorFill;
+    roundRect(ctx3, x, y, s, s, 6); ctx3.fill();
+    ctx3.strokeStyle = colorStroke; ctx3.lineWidth = 2;
+    roundRect(ctx3, x, y, s, s, 6); ctx3.stroke();
+    ctx3.shadowBlur = 0;
+    ctx3.fillStyle = colorText;
+    ctx3.font = "bold 11px 'Space Mono'"; ctx3.textAlign = 'center';
+    ctx3.fillText(label, x+s/2, y+s/2+2);
+    ctx3.font = "10px 'Space Mono'";
+    ctx3.fillText(kg+'kg', x+s/2, y+s/2+15);
+  }
+
+  function frame() {
+    ctx3.clearRect(0, 0, W, H);
+    drawFloor();
+
+    if (phase === 'approach') {
+      // Move A right, B left toward center
+      ax += v_approach * dt;
+      bx -= v_approach * dt;
+
+      const oy1 = H-40-s1, oy2 = H-40-s2;
+      drawObj(ax, oy1, s1, 'A', m1, '#3aaa20', 'rgba(58,170,32,0.15)', '#228800');
+      drawObj(bx, oy2, s2, 'B', m2, '#3aaa20', 'rgba(58,170,32,0.15)', '#228800');
+
+      // velocity arrows showing approach
+      arrow(ctx3, ax+s1, oy1+s1/2, ax+s1+40, oy1+s1/2, '#0099cc', 'v→');
+      arrow(ctx3, bx, oy2+s2/2, bx-40, oy2+s2/2, '#e85d20', '←v');
+
+      ctx3.fillStyle = '#7a9ab8'; ctx3.font = "11px 'Space Mono'"; ctx3.textAlign = 'center';
+      ctx3.fillText('충돌 전: 두 물체가 접근 중...', W/2, 22);
+
+      // check collision
+      if (ax + s1 >= bx) {
+        ax = contactX;
+        bx = contactX + s1;
+        phase = 'impact';
+        impactTimer = 0;
+      }
+
+    } else if (phase === 'impact') {
+      impactTimer++;
+      const prog = impactTimer / IMPACT_DURATION; // 0→1
+      const shake = (impactTimer < IMPACT_DURATION ? (Math.random()-0.5)*6*(1-prog) : 0);
+
+      // Flash circle at contact
+      const flashR = 60 * (1 - prog);
+      const flashAlpha = 0.6 * (1 - prog);
+      ctx3.beginPath();
+      ctx3.arc(cx + shake, H-40-Math.max(s1,s2)/2, flashR, 0, Math.PI*2);
+      ctx3.fillStyle = `rgba(255,200,50,${flashAlpha})`;
+      ctx3.fill();
+
+      // Impact lines
+      for (let i = 0; i < 8; i++) {
+        const ang = (i/8)*Math.PI*2;
+        const len = flashR * 0.9;
+        ctx3.strokeStyle = `rgba(255,150,30,${flashAlpha*0.8})`;
+        ctx3.lineWidth = 2;
+        ctx3.beginPath();
+        ctx3.moveTo(cx + Math.cos(ang)*10, H-40-Math.max(s1,s2)/2 + Math.sin(ang)*10);
+        ctx3.lineTo(cx + Math.cos(ang)*len, H-40-Math.max(s1,s2)/2 + Math.sin(ang)*len);
+        ctx3.stroke();
+      }
+
+      const oy1 = H-40-s1, oy2 = H-40-s2;
+      drawObj(contactX+shake, oy1, s1, 'A', m1, '#3aaa20', 'rgba(58,170,32,0.2)', '#228800');
+      drawObj(contactX+s1+shake, oy2, s2, 'B', m2, '#3aaa20', 'rgba(58,170,32,0.2)', '#228800');
+
+      ctx3.fillStyle = '#c04010'; ctx3.font = "bold 13px 'Space Mono'"; ctx3.textAlign = 'center';
+      ctx3.fillText('💥 충돌!  작용·반작용 발생', W/2, 22);
+
+      if (impactTimer >= IMPACT_DURATION) {
+        phase = 'separate';
+        sepT = 0;
+      }
+
+    } else if (phase === 'separate') {
+      sepT += dt * 1.2;
+      // A goes left: position from contactX, B goes right
+      const scale = 5;
+      const posA = contactX - 0.5 * a1 * sepT * sepT * scale; // A moves left
+      const posB = contactX + s1 + 0.5 * a2 * sepT * sepT * scale; // B moves right
+      const vA = a1 * sepT, vB = a2 * sepT;
+
+      const oy1 = H-40-s1, oy2 = H-40-s2;
+      drawObj(posA, oy1, s1, 'A', m1, '#0099cc', 'rgba(0,153,204,0.15)', '#0077aa');
+      drawObj(posB, oy2, s2, 'B', m2, '#e85d20', 'rgba(232,93,32,0.15)', '#c04010');
+
+      // Reaction force arrows
+      const fscale = Math.min(90, 15 + F * 0.55);
+      arrow(ctx3, posA, oy1+s1/2, posA-fscale, oy1+s1/2, '#0099cc', 'F반');
+      arrow(ctx3, posB+s2, oy2+s2/2, posB+s2+fscale, oy2+s2/2, '#e85d20', 'F작');
+
+      // velocity labels
+      ctx3.fillStyle = '#0077aa'; ctx3.font = "bold 11px 'Space Mono'"; ctx3.textAlign = 'center';
+      ctx3.fillText(vA.toFixed(1)+' m/s', posA+s1/2, oy1-8);
+      ctx3.fillStyle = '#c04010';
+      ctx3.fillText(vB.toFixed(1)+' m/s', posB+s2/2, oy2-8);
+
+      ctx3.fillStyle = '#7a9ab8'; ctx3.font = "11px 'Space Mono'"; ctx3.textAlign = 'left';
+      ctx3.fillText('충돌 후 | a₁='+a1.toFixed(1)+' m/s²  a₂='+a2.toFixed(1)+' m/s²', 10, 22);
+
+      liveL.push(sepT.toFixed(2));
+      liveV1.push(+vA.toFixed(2));
+      liveV2.push(+vB.toFixed(2));
+      if (chart3 && liveL.length % 2 === 0) {
+        chart3.data.labels = liveL;
+        chart3.data.datasets[0].data = liveV1;
+        chart3.data.datasets[1].data = liveV2;
+        chart3.update('none');
+      }
+
+      if (posA + s1 < -20 || posB > W + 20) { l3Update(); return; }
+    }
+
+    raf3 = requestAnimationFrame(frame);
+  }
+  raf3 = requestAnimationFrame(frame);
+}
+
+function l3Reset() {
+  if (raf3) cancelAnimationFrame(raf3);
+  l3Update();
+}
+
+// Init all
+l1Update();
+l2Update();
+l3Update();
+</script>
+</body>
+</html>
